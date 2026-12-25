@@ -48,6 +48,9 @@ The shell's `history` command lists every command, wherever it was run. `remdir`
 - **R13** — The system must leave the shell's `history` command, its history file and any existing prompt hooks working. Done when: `history` output is the same with and without `remdir` loaded, and a prompt hook set earlier still runs.
 - **R14** — Only the user can read the log file. Done when: its mode is 600.
 - **R15** — The system must work on a base Linux install with bash 4.4+ or zsh 5+. Done when: the tests pass in both shells using only standard tools.
+- **R16** — The system must show control codes in commands and folder names as plain characters. Done when: listing a command and a folder that contain an escape character prints none.
+- **R17** — The system must not use a log that is a symlink, has a relative path, or is a file or in a folder owned by someone else. Done when: nothing is written in each case, and `remdir` names the cause.
+- **R18** — The system must never run recorded text. Done when: listing and deleting entries that contain `$(…)`, backquotes and `;` creates no file.
 
 ## Data
 - **Entry** — time, folder, command. Stored as text in the user's home folder. Kept until the user deletes it. Never sent anywhere.
@@ -67,6 +70,8 @@ The shell's `history` command lists every command, wherever it was run. `remdir`
 - Shells other than bash and zsh
 
 ## Assumptions
+- R16–R18 added 2026-12-25, when the user asked to keep security in mind
+- Passwords in commands are not detected. The user starts the command with a space, or deletes the entry
 - `-d` and `-c` are included because `history` has them — drop them if not wanted
 - `-c` asks first, unlike `history -c`, because it can't be undone
 - A folder reached through a symlink counts as the real folder

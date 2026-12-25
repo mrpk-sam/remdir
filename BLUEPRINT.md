@@ -80,6 +80,7 @@ flowchart LR
 - **Empty** — "No commands recorded in /tmp/x"
 - **Confirm** — "Delete 12 commands recorded in /tmp/x? [y/N]". Flows: Delete entries
 - **Errors** — "No entry 40 in /tmp/x", "Unknown option: -z. Run remdir -h for options."
+- **Unsafe log** — "Can't use /tmp/log. It must be a regular file that you own, in a folder that you own."
 - **Help** — one line per option
 
 ## Data model
@@ -95,26 +96,30 @@ erDiagram
   }
 ```
 - Backslashes, tabs and line breaks in the folder and command are escaped, so one entry is always one line.
-- File mode is 600, set when it is created.
+- File mode is 600, set when it is created and corrected when a shell starts.
+- The log and its folder must belong to the user, and the log can't be a symlink. This covers `sudo -s` and shared folders such as `/tmp`.
 
 ## Tracker
 | ID | Requirement (spec §) | Feature / screen | Status | Notes |
 |----|----------------------|------------------|--------|-------|
-| R1 | Record command with folder (Recording) | Recording hook | planned | |
-| R2 | `cd` filed under starting folder (Recording) | Recording hook | planned | |
-| R3 | Skip commands starting with a space (Recording) | Recording hook | planned | |
-| R4 | Several open terminals (Recording) | Recording hook | planned | |
-| R5 | List current folder (Listing) | List | planned | |
-| R6 | Last N (Listing) | List | planned | |
-| R7 | Include subfolders (Listing) | List, `-r` | planned | |
-| R8 | Multi-line commands (Listing) | List, Entry | planned | |
-| R9 | Delete one entry (Deleting) | `-d N` | planned | |
-| R10 | Clear the folder (Deleting) | `-c`, Confirm | planned | |
-| R11 | One-file install (Setup and help) | README | planned | |
-| R12 | Help and unknown options (Setup and help) | Help, Errors | planned | |
-| R13 | Existing history and prompt hooks unaffected (Quality) | Recording hook | planned | |
-| R14 | Private log file (Quality) | Log file | planned | |
-| R15 | bash 4.4+ and zsh 5+, standard tools (Quality) | `remdir.sh`, `test.sh` | planned | |
+| R1 | Record command with folder (Recording) | Recording hook | done | |
+| R2 | `cd` filed under starting folder (Recording) | Recording hook | done | |
+| R3 | Skip commands starting with a space (Recording) | Recording hook | done | |
+| R4 | Several open terminals (Recording) | Recording hook | done | |
+| R5 | List current folder (Listing) | List | done | |
+| R6 | Last N (Listing) | List | done | |
+| R7 | Include subfolders (Listing) | List, `-r` | done | |
+| R8 | Multi-line commands (Listing) | List, Entry | done | |
+| R9 | Delete one entry (Deleting) | `-d N` | done | |
+| R10 | Clear the folder (Deleting) | `-c`, Confirm | done | |
+| R11 | One-file install (Setup and help) | README | done | |
+| R12 | Help and unknown options (Setup and help) | Help, Errors | done | |
+| R13 | Existing history and prompt hooks unaffected (Quality) | Recording hook | done | |
+| R14 | Private log file (Quality) | Log file | done | |
+| R15 | bash 4.4+ and zsh 5+, standard tools (Quality) | `remdir.sh`, `test.sh` | done | |
+| R16 | Control codes shown as text (Quality) | List | done | |
+| R17 | Unsafe log locations refused (Quality) | Log file, Errors | done | |
+| R18 | Recorded text never run (Quality) | `remdir.sh` | done | |
 
 ## Build order
 1. bash: record and list the current folder (R1–R6, R8, R13, R14), with tests
@@ -124,6 +129,8 @@ erDiagram
 
 ## Decisions
 ### 2026-12-25
+- 2026-12-25 — R16–R18 added — the user asked for security during the build
+- 2026-12-25 — The recorder builds each entry inside the shell — command text never appears in the process list
 - 2026-12-25 — One shell file, no Docker and no compiled program — works on any processor type with nothing to install
 - 2026-12-25 — Plain text log read with `awk` — present on base Linux installs; a database is one more dependency
 - 2026-12-25 — bash uses the prompt hook, not the `DEBUG` trap — the trap fires for each part of a pipeline and clashes with other tools
