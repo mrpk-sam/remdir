@@ -61,8 +61,8 @@ __remdir_record() {
   __remdir_escape "$2"
   (
     umask 077
-    trap '__remdir_unlock; exit 1' INT TERM HUP
     __remdir_lock || exit 0
+    trap '__remdir_unlock; exit 1' INT TERM HUP
     builtin printf '%s\t%s\t%s\n' "$now" "$folder" "$__remdir_text" >>"$__remdir_log"
     __remdir_unlock
   ) 2>/dev/null
@@ -158,8 +158,8 @@ __remdir_awk() {
 # $1 delete or clear, $2 folder, $3 entry number
 __remdir_rewrite() (
   umask 077
-  trap 'command rm -f "$__remdir_log.tmp"; __remdir_unlock; exit 1' INT TERM HUP
   __remdir_lock || exit 1
+  trap 'command rm -f "$__remdir_log.tmp"; __remdir_unlock; exit 1' INT TERM HUP
   command rm -f "$__remdir_log.tmp"
   __remdir_awk "$1" "$2" "$3" >"$__remdir_log.tmp"
   result=$?
@@ -261,8 +261,8 @@ case $- in
       autoload -Uz add-zsh-hook
       add-zsh-hook zshaddhistory __remdir_zsh_line
     elif [[ -n ${BASH_VERSION-} && ${PROMPT_COMMAND[*]-} != *__remdir_bash_prompt* ]]; then
-      # Last in the list, so other hooks still see the command's exit status.
-      if [[ $(declare -p PROMPT_COMMAND 2>/dev/null) == 'declare -a'* ]]; then
+      # Last, so other hooks still see the exit status. Before 5.1 only element 0 runs.
+      if [[ ${BASH_VERSINFO[0]}${BASH_VERSINFO[1]} -ge 51 && $(declare -p PROMPT_COMMAND 2>/dev/null) == 'declare -a'* ]]; then
         PROMPT_COMMAND+=(__remdir_bash_prompt)
       else
         PROMPT_COMMAND=${PROMPT_COMMAND:+$PROMPT_COMMAND$'\n'}__remdir_bash_prompt

@@ -117,12 +117,9 @@ fresh "$hook"
 is 'R13 same output' "$with" "$(run <<<"$typed")"
 has 'R13 hook ran' "$with" hook:1
 if [ "$kind" = bash ]; then
-  # Arrays run from bash 5.1 on; before that only the first element runs.
-  if "${BASH_BIN:-bash}" -c '[[ ${BASH_VERSINFO[0]}${BASH_VERSINFO[1]} -ge 51 ]]'; then
-    fresh 'HISTTIMEFORMAT="%F %T "; PROMPT_COMMAND=(true)'
-    echo 'echo timed' | run >/dev/null
-    is 'R13 array hook, time format' "$(look "$H/x")" '    1  echo timed'
-  fi
+  fresh 'HISTTIMEFORMAT="%F %T "; PROMPT_COMMAND=(true)'
+  echo 'echo timed' | run >/dev/null
+  is 'R13 array hook, time format' "$(look "$H/x")" '    1  echo timed'
   fresh
   echo 'echo previous-session' >"$H/.bash_history"
   echo 'echo now' | run >/dev/null
@@ -184,6 +181,14 @@ fresh
 mkdir "$LOG.lock"
 echo 'echo after' | run >/dev/null
 is 'stale lock' "$(look "$H/x")" '    1  echo after'
+
+# Interrupted while waiting: another shell's lock stays
+fresh
+echo 'echo a' | run >/dev/null
+mkdir "$LOG.lock"
+(cd "$H/x" && HOME=$H timeout 1 "${BASH_BIN:-bash}" -c '. ~/.remdir.sh; remdir -d 1' 2>/dev/null)
+sleep 0.5
+is 'lock kept on interrupt' "$(ls -d "$LOG.lock" 2>&1)" "$LOG.lock"
 
 printf '%s: %d checks, %d failed\n' "$kind" "$count" "$fails"
 [ "$fails" -eq 0 ]
