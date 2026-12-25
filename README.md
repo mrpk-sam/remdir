@@ -12,15 +12,19 @@ Shell history for the current folder. Works in bash 4.4+ and zsh 5+.
 ## Install
 
 ```sh
+curl -fsSL https://raw.githubusercontent.com/mrpk-sam/remdir/main/install.sh | sh
+```
+
+Open a new terminal. Recording starts here: older history has no folder information. Run the same line again to update.
+
+The installer needs no `sudo`. It saves `remdir.sh` as `~/.remdir.sh` and adds `. ~/.remdir.sh` to `~/.bashrc` or `~/.zshrc`. In bash, keep that line after anything else that sets `PROMPT_COMMAND`.
+
+To read the code first:
+
+```sh
 git clone https://github.com/mrpk-sam/remdir
 remdir/install.sh
 ```
-
-Open a new terminal. Recording starts here: older history has no folder information.
-
-To update, from the `remdir` folder: `git pull && ./install.sh`
-
-The installer copies `remdir.sh` to `~/.remdir.sh` and adds `. ~/.remdir.sh` to `~/.bashrc` or `~/.zshrc`. In bash, keep that line after anything else that sets `PROMPT_COMMAND`.
 
 ## Use
 
@@ -44,7 +48,7 @@ The installer copies `remdir.sh` to `~/.remdir.sh` and adds `. ~/.remdir.sh` to 
 - The log, `~/.remdir_history`, is plain text that only you (and root) can read. Commands are stored as typed, **including any password in them**.
 - Start a command with a space to keep it out of the log. The shell's own history has separate settings for this: `HISTCONTROL=ignorespace` in bash, `setopt HIST_IGNORE_SPACE` in zsh.
 - `remdir -d N` removes an entry from this log only. Remove it from the shell's own history too, and change the password.
-- Nothing is sent over the network, and recorded text is never run.
+- `remdir` never uses the network; only the installer does. Also, recorded text is never run.
 - Control codes in commands and folder names are shown as plain characters, so they can't alter the terminal.
 - A log that is a symlink, or that is owned by someone else or in a folder owned by someone else, is not used.
 
@@ -52,8 +56,16 @@ To keep the log elsewhere, set an absolute path before the load line: `REMDIR_FI
 
 ## Remove
 
-Delete the load line from the shell config, then `~/.remdir.sh` and `~/.remdir_history`.
+```sh
+curl -fsSL https://raw.githubusercontent.com/mrpk-sam/remdir/main/uninstall.sh | sh
+```
+
+The recorded history stays in `~/.remdir_history` until you delete it.
 
 ## Test
 
-`./test.sh` needs both shells. `./test.sh bash` or `./test.sh zsh` tests one.
+`./test.sh` needs both shells. `./test.sh bash` or `./test.sh zsh` tests one. It needs `script` and `curl`.
+
+## License
+
+MIT

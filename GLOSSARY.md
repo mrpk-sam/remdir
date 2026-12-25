@@ -4,7 +4,7 @@
 Shell history limited to the current folder, for bash 4.4+ and zsh 5+. One file, loaded by the user's shell config.
 
 ## Run
-- test: `./test.sh` (both shells at once) or `./test.sh bash` / `./test.sh zsh` · no build · install or update: `./install.sh`
+- test: `./test.sh` (both shells at once) or `./test.sh bash` / `./test.sh zsh` · no build · install or update: `./install.sh` · remove: `./uninstall.sh` · CI: `.github/workflows/test.yml`
 - plan page: `BLUEPRINT.html` is generated from `BLUEPRINT.md` by the blueprint skill; don't edit it
 
 ## Terms
@@ -27,6 +27,7 @@ Shell history limited to the current folder, for bash 4.4+ and zsh 5+. One file,
 ## Config
 - `REMDIR_FILE` — absolute path of the log; set before the load line. `remdir.sh:12`
 - `BASH_BIN`, `ZSH_BIN` — shell builds the tests use. `test.sh`
+- `REMDIR_URL` — where `install.sh` downloads `remdir.sh` from when it is not run from a checkout. `install.sh`
 - `NO_COLOR` — any value turns color off; also off when output is not a terminal. `remdir.sh:105`
 
 ## Rules
@@ -36,6 +37,7 @@ Shell history limited to the current folder, for bash 4.4+ and zsh 5+. One file,
 - Never print stored text without `safe()` in `awk`, or the `[[:cntrl:]]` replacement in the shell.
 
 ## Gotchas
+- `install.sh` checks the first line of `remdir.sh` (`# remdir: `) before installing it; keep that line.
 - Test names carry the requirement number from `SPEC.md`. `look` in `test.sh` always reads with bash; to test zsh's own `remdir`, type it through `run`.
 - Set signal traps only after taking the lock, or an interrupt releases another shell's lock.
 - Before bash 5.1, only element 0 of a `PROMPT_COMMAND` array runs.
