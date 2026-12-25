@@ -41,8 +41,8 @@ The shell's `history` command lists every command, wherever it was run. `remdir`
   - Done when: answering `y` removes this folder's entries only; any other answer removes nothing.
 
 ### Setup and help
-- **R11** — The user can install it by copying one file and adding one line to `~/.bashrc` or `~/.zshrc`.
-  - Done when: following the README in an empty home folder gives a working `remdir` in a new shell.
+- **R11** — The user can install or update it with one command, `install.sh`.
+  - Done when: following the README in an empty home folder gives a working `remdir` in a new shell. Running it again updates the file and leaves the shell config unchanged.
 - **R12** — The user can run `remdir -h` to see the options.
   - Done when: it prints every option. An unknown option prints the cause and exits with a non-zero status.
 

@@ -72,7 +72,7 @@ flowchart TD
 ### Install (R11)
 ```mermaid
 flowchart LR
-  copy(["Copy remdir.sh"]):::start --> line["Add one line to config"] --> open["Open a new shell"] --> ok["remdir works"]:::done
+  copy(["Run install.sh"]):::start --> file["remdir.sh copied"] --> line["Load line added once"] --> open["Open a new shell"] --> ok["remdir works"]:::done
 ```
 
 ## Screens
@@ -112,7 +112,7 @@ erDiagram
 | R8 | Multi-line commands (Listing) | List, Entry | done | |
 | R9 | Delete one entry (Deleting) | `-d N` | done | |
 | R10 | Clear the folder (Deleting) | `-c`, Confirm | done | |
-| R11 | One-file install (Setup and help) | README | done | |
+| R11 | One-command install and update (Setup and help) | `install.sh` | done | |
 | R12 | Help and unknown options (Setup and help) | Help, Errors | done | |
 | R13 | Existing history and prompt hooks unaffected (Quality) | Recording hook | done | |
 | R14 | Private log file (Quality) | Log file | done | |
@@ -130,6 +130,7 @@ erDiagram
 
 ## Decisions
 ### 2026-12-25
+- 2026-12-25 — `install.sh` copies the file and adds the load line — manual steps were easy to miss on updates
 - 2026-12-25 — Color and relative folders in the list (R19, R7) — full paths made `-r` hard to scan
 - 2026-12-25 — R16–R18 added — the user asked for security during the build
 - 2026-12-25 — The recorder builds each entry inside the shell — command text never appears in the process list
