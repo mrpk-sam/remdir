@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blueprint — remdir</title>
+<style>
+:root { --bg:#fbfbfa; --panel:#ffffff; --fg:#1d1d1b; --muted:#6b6b66; --line:#e3e2de; --accent:#2f5d8a;
+  --accent-soft:#e8eef5; --code:#f1f0ec; --shadow:0 1px 2px rgba(0,0,0,.05); --ok:#2e7d4f; --busy:#b26b00; }
+/* Dark: the system setting, unless the viewer picked a theme (data-theme on the root, as in a claude.ai artifact). */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#161615; --panel:#1d1d1c; --fg:#e8e7e3; --muted:#9a9993; --line:#2e2d2a; --accent:#8db4dc; --accent-soft:#1f2a36; --code:#242422; --shadow:none; --ok:#6cc08e; --busy:#e0a650; color-scheme:dark; } }
+:root[data-theme="dark"] { --bg:#161615; --panel:#1d1d1c; --fg:#e8e7e3; --muted:#9a9993; --line:#2e2d2a; --accent:#8db4dc; --accent-soft:#1f2a36; --code:#242422; --shadow:none; --ok:#6cc08e; --busy:#e0a650; color-scheme:dark; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.6 ui-sans-serif, system-ui, sans-serif; }
+.layout { display:grid; grid-template-columns:260px minmax(0,1fr); min-height:100vh; }
+nav { position:sticky; top:env(safe-area-inset-top, 0px); height:100vh; overflow-y:auto; padding:24px 12px; border-right:1px solid var(--line); font-size:14px; }
+nav .title { font-weight:700; margin:0 8px 16px; line-height:1.35; }
+nav a { display:block; padding:5px 8px; border-radius:5px; color:var(--fg); text-decoration:none; }
+nav a:hover { background:var(--code); }
+nav a.on { background:var(--accent-soft); color:var(--accent); font-weight:600; }
+nav a.sub { padding-left:22px; color:var(--muted); font-size:13px; }
+nav a[hidden] { display:none; }
+main { max-width:1200px; padding:32px 32px 64px; }
+main > section { display:none; } main > section.on { display:block; }
+.pager { display:flex; justify-content:space-between; gap:12px; margin-top:32px; padding-top:12px; border-top:1px solid var(--line); }
+.pager a { display:flex; flex-direction:column; gap:2px; text-decoration:none; font-size:13px; color:var(--muted); max-width:45%; }
+.pager a span { color:var(--accent); font-size:15px; }
+.pager a.next { text-align:right; margin-left:auto; }
+.crumb { display:inline-block; margin-bottom:4px; color:var(--muted); font-size:13px; text-decoration:none; }
+.crumb:hover { color:var(--accent); }
+main > section > h3 { font-size:19px; margin:0 0 14px; padding-bottom:8px; border-bottom:1px solid var(--line); }
+.toc { list-style:none; padding:0; margin:20px 0 0; display:grid; gap:6px; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); }
+.toc a { display:block; padding:10px 14px; border:1px solid var(--line); border-radius:6px; background:var(--panel); text-decoration:none; }
+.toc a:hover { border-color:var(--accent); }
+.rows { display:flex; align-items:center; gap:8px; margin-top:10px; color:var(--muted); font-size:13px; }
+.rows span { flex:1; }
+.rows button { height:30px; padding:0 10px; border:1px solid var(--line); border-radius:5px; background:var(--panel); color:var(--fg); font:inherit; cursor:pointer; }
+.rows button:disabled { opacity:.45; cursor:default; }
+.filters { display:flex; gap:8px; margin:8px 0 12px; flex-wrap:wrap; }
+.filters input, .filters select { height:32px; padding:0 8px; border:1px solid var(--line); border-radius:5px; background:var(--panel); color:var(--fg); font:inherit; }
+.filters input { flex:1 1 240px; }
+.filters input:focus::placeholder { color:transparent; }
+@media (max-width:800px) { .layout { grid-template-columns:1fr; } nav { position:static; height:auto; border-right:0; border-bottom:1px solid var(--line); } main { padding:20px 16px 48px; } }
+h1 { font-size:24px; margin:0 0 4px; }
+h2 { font-size:19px; margin:8px 0 14px; padding-bottom:8px; border-bottom:1px solid var(--line); }
+h3 { font-size:15px; margin:28px 0 8px; }
+a { color:var(--accent); }
+code { background:var(--code); padding:1px 3px; border-radius:4px; font-size:13px; }
+.ids { color:var(--muted); font-weight:400; font-size:14px; white-space:nowrap; }
+pre { background:var(--code); padding:12px; border-radius:6px; overflow-x:auto; }
+table { border-collapse:collapse; width:100%; font-size:14px; display:block; overflow-x:auto; }
+th, td { text-align:left; padding:6px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+th { color:var(--muted); font-weight:600; }
+.status { font-size:12px; padding:1px 6px; border-radius:4px; border:1px solid var(--line); white-space:nowrap; }
+.status-done { color:var(--ok); } .status-building { color:var(--busy); }
+.status-changed { color:var(--accent); } .status-dropped { color:var(--muted); text-decoration:line-through; }
+/* Diagrams: a card at full size; a wide one scrolls, Expand shows all of it with zoom. */
+.diagram { position:relative; margin:12px 0 20px; background:var(--panel); border:1px solid var(--line); border-radius:8px; box-shadow:var(--shadow); }
+/* The top padding keeps the Expand button off the diagram. */
+.diagram .scroll { overflow:auto; padding:44px 20px 20px; text-align:center; }
+.diagram svg { height:auto; }
+.diagram .expand { position:absolute; top:8px; right:8px; height:28px; padding:0 10px; border:1px solid var(--line); border-radius:5px;
+  background:var(--panel); color:var(--muted); font:inherit; font-size:13px; cursor:pointer; }
+.diagram .expand:hover { color:var(--fg); }
+.diagram.error { padding:14px 16px; border-color:#c0392b; }
+.diagram.error strong { color:#c0392b; }
+.viewer { position:fixed; inset:0; z-index:10; background:var(--bg); display:flex; flex-direction:column; }
+.viewer .bar { display:flex; gap:8px; align-items:center; padding:10px 16px; border-bottom:1px solid var(--line); }
+.viewer .bar span { flex:1; font-weight:600; }
+.viewer .bar button { height:30px; min-width:34px; padding:0 10px; border:1px solid var(--line); border-radius:5px; background:var(--panel); color:var(--fg); font:inherit; cursor:pointer; }
+.viewer .stage { flex:1; overflow:hidden; cursor:grab; position:relative; }
+.viewer .stage.drag { cursor:grabbing; }
+.viewer .stage > div { position:absolute; left:0; top:0; transform-origin:0 0; }
+.viewer svg { max-width:none !important; }
+</style>
+</head>
+<body>
+<div class="layout"><nav id="nav"></nav><main id="doc"></main></div>
+<script type="module">
+import { marked } from 'https://cdn.jsdelivr.net/npm/marked@18.2.1/lib/marked.esm.js';
+import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@12.3.0/dist/mermaid.esm.min.mjs';
+import elk from 'https://cdn.jsdelivr.net/npm/@mermaid-js/layout-elk@1.0.2/dist/mermaid-layout-elk.esm.min.mjs';
+
+const md = "# Blueprint \u2014 remdir\n<!-- spec: SPEC.md \u00b7 updated: 2026-12-25 -->\n\n## Product\nThe shell's `history` mixes commands from every folder. `remdir` gives a shell user the commands run in the folder they are in. It succeeds when one copied file and one config line make it work on any Linux machine with bash or zsh.\n\n## Architecture\nEverything is in one file, `remdir.sh`, loaded by the shell at start. No background process and no network. A second file, `test.sh`, holds the tests and is not installed.\n\n### Parts\n```mermaid\nflowchart LR\n  rc([\"Shell config\"]):::start -->|loads| file[\"remdir.sh\"]\n  file --> hook[\"Recording hook\"]\n  file --> cmd[\"remdir command\"]\n  hook -->|appends| log[(\"Log file\")]:::store\n  cmd -->|reads, deletes| log\n```\n| Part | Detail |\n|---|---|\n| Shell config | `~/.bashrc` or `~/.zshrc` |\n| Recording hook | bash: runs before each prompt. zsh: `zshaddhistory`, when a line is entered |\n| Log file | `~/.remdir_history`; set `REMDIR_FILE` to move it |\n\n## User flows\nAll flows run in an interactive shell with `remdir.sh` loaded.\n\n### Record a command (R1, R2, R3, R4)\n```mermaid\nflowchart TD\n  run([\"User runs a command\"]):::start --> hist{\"New command?\"}\n  hist -->|no| skip[\"Not recorded\"]:::stop\n  hist -->|yes| space{\"Space first, or remdir?\"}\n  space -->|yes| skip\n  space -->|no| save[\"Entry added\"]:::done\n```\n- The folder is the one the command started in. In bash, the hook remembers the folder at each prompt and uses it for the next command.\n- bash: a command is new when the last history entry's number or text changed. The starting point is taken at the first prompt, because bash loads its history after `.bashrc`.\n- bash: `HISTTIMEFORMAT` is blanked while reading the entry. The hook keeps `$?` and any existing `PROMPT_COMMAND`, as text or as an array (5.1+).\n- zsh: the hook gets the line as typed, so the space check works with `HIST_REDUCE_BLANKS`. An empty line is not new.\n- Each entry is one append, made while holding the lock described in Delete entries.\n\n### List commands (R5, R6, R7, R8)\n```mermaid\nflowchart TD\n  ask([\"remdir\"]):::start --> sub{\"With -r?\"}\n  sub -->|no| one[\"Match this folder\"]\n  sub -->|yes| many[\"Match subfolders too\"]\n  one --> any{\"Any entries?\"}\n  many --> any\n  any -->|no| none[\"No commands recorded\"]:::stop\n  any -->|yes| list[\"Numbered list\"]:::done\n```\n- Folders reach `awk` through the environment, because `awk -v` changes backslashes.\n- `remdir N` keeps the full list's numbers and prints only the last N.\n- `-r` and N work together: `remdir -r 20`. With `-r`, each number is the entry's number in its own folder.\n\n### Delete entries (R9, R10)\n```mermaid\nflowchart TD\n  one([\"remdir -d N\"]):::start --> found{\"Entry exists?\"}\n  found -->|no| miss[\"No entry N\"]:::warn\n  found -->|yes| gone[\"Entries deleted\"]:::done\n  all([\"remdir -c\"]):::start --> sure{\"Confirmed?\"}\n  sure -->|no| keep[\"Nothing deleted\"]:::stop\n  sure -->|yes| gone\n```\n- `-d` and `-c` never touch subfolders.\n- The log is rewritten to a temporary file beside it, which then replaces it.\n- A lock folder (`mkdir`, present everywhere) stops another terminal from recording during the rewrite. A lock left by a killed shell is removed after 5 seconds.\n\n### Install (R11)\n```mermaid\nflowchart LR\n  copy([\"Copy remdir.sh\"]):::start --> line[\"Add one line to config\"] --> open[\"Open a new shell\"] --> ok[\"remdir works\"]:::done\n```\n\n## Screens\n- **List** \u2014 number and command per line; `-r` adds the folder. Flows: List commands\n- **Empty** \u2014 \"No commands recorded in /tmp/x\"\n- **Confirm** \u2014 \"Delete 12 commands recorded in /tmp/x? [y/N]\". Flows: Delete entries\n- **Errors** \u2014 \"No entry 40 in /tmp/x\", \"Unknown option: -z. Run remdir -h for options.\"\n- **Help** \u2014 one line per option\n\n## Data model\nOne text file, one line per entry, three fields separated by tabs.\n\n### Entry\n```mermaid\nerDiagram\n  ENTRY {\n    int time \"Unix seconds\"\n    string folder \"real path\"\n    string command \"escaped\"\n  }\n```\n- Backslashes, tabs and line breaks in the folder and command are escaped, so one entry is always one line.\n- File mode is 600, set when it is created.\n\n## Tracker\n| ID | Requirement (spec \u00a7) | Feature / screen | Status | Notes |\n|----|----------------------|------------------|--------|-------|\n| R1 | Record command with folder (Recording) | Recording hook | planned | |\n| R2 | `cd` filed under starting folder (Recording) | Recording hook | planned | |\n| R3 | Skip commands starting with a space (Recording) | Recording hook | planned | |\n| R4 | Several open terminals (Recording) | Recording hook | planned | |\n| R5 | List current folder (Listing) | List | planned | |\n| R6 | Last N (Listing) | List | planned | |\n| R7 | Include subfolders (Listing) | List, `-r` | planned | |\n| R8 | Multi-line commands (Listing) | List, Entry | planned | |\n| R9 | Delete one entry (Deleting) | `-d N` | planned | |\n| R10 | Clear the folder (Deleting) | `-c`, Confirm | planned | |\n| R11 | One-file install (Setup and help) | README | planned | |\n| R12 | Help and unknown options (Setup and help) | Help, Errors | planned | |\n| R13 | Existing history and prompt hooks unaffected (Quality) | Recording hook | planned | |\n| R14 | Private log file (Quality) | Log file | planned | |\n| R15 | bash 4.4+ and zsh 5+, standard tools (Quality) | `remdir.sh`, `test.sh` | planned | |\n\n## Build order\n1. bash: record and list the current folder (R1\u2013R6, R8, R13, R14), with tests\n2. zsh: the same tests\n3. `-r`, `-d`, `-c`, `-h` (R7, R9, R10, R12)\n4. README with install steps, tested in an empty home folder (R11, R15)\n\n## Decisions\n### 2026-12-25\n- 2026-12-25 \u2014 One shell file, no Docker and no compiled program \u2014 works on any processor type with nothing to install\n- 2026-12-25 \u2014 Plain text log read with `awk` \u2014 present on base Linux installs; a database is one more dependency\n- 2026-12-25 \u2014 bash uses the prompt hook, not the `DEBUG` trap \u2014 the trap fires for each part of a pipeline and clashes with other tools\n- 2026-12-25 \u2014 `REMDIR_FILE` sets the log location \u2014 for home folders that are shared or synced\n- 2026-12-25 \u2014 Tests drive real interactive bash and zsh from `test.sh` \u2014 hooks only run in interactive shells\n\n## Out of scope\n- See the list in `SPEC.md`\n";
+const doc = document.getElementById('doc');
+doc.innerHTML = marked.parse(md);
+doc.querySelectorAll('td').forEach(td => {
+  const t = td.textContent.trim();
+  if (/^(planned|building|done|changed|dropped)$/.test(t)) td.innerHTML = '<span class="status status-' + t + '">' + t + '</span>';
+});
+
+const theme = document.documentElement.dataset.theme;
+const dark = theme ? theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+const c = dark
+  ? { bg:'#1d1d1c', node:'#24303d', border:'#4f6f8f', text:'#e8e7e3', line:'#8a8984', cluster:'#202020', clusterLine:'#3a3936',
+      label:'#1d1d1c', start:['#1f3550','#8db4dc'], done:['#1d3527','#5fae7f'], stop:['#2a2a28','#77766f'],
+      ext:['#1d1d1c','#77766f'], store:['#3a2f1a','#c9a35a'], warn:['#3d2220','#d0736b'] }
+  : { bg:'#ffffff', node:'#eef3f8', border:'#9db3c9', text:'#1d1d1b', line:'#8a8a85', cluster:'#fafaf8', clusterLine:'#dddcd7',
+      label:'#ffffff', start:['#dbe7f3','#2f5d8a'], done:['#e3f2e8','#2e7d4f'], stop:['#f1f0ec','#8a8a85'],
+      ext:['#ffffff','#8a8a85'], store:['#fbf1dc','#b8862b'], warn:['#fbe6e4','#c0392b'] };
+mermaid.registerLayoutLoaders(elk);
+mermaid.initialize({
+  startOnLoad: false, securityLevel: 'strict', theme: 'base',
+  elk: { mergeEdges: false, nodePlacementStrategy: 'BRANDES_KOEPF' },
+  flowchart: { useMaxWidth: false, wrappingWidth: 240, padding: 12, nodeSpacing: 40, rankSpacing: 48 },
+  er: { useMaxWidth: false, entityPadding: 4 }, sequence: { useMaxWidth: false }, state: { useMaxWidth: false },
+  themeVariables: {
+    fontFamily: 'ui-sans-serif, system-ui, sans-serif', fontSize: '14px', background: c.bg,
+    primaryColor: c.node, primaryBorderColor: c.border, primaryTextColor: c.text, secondaryColor: c.cluster,
+    tertiaryColor: c.cluster, lineColor: c.line, textColor: c.text, clusterBkg: c.cluster, clusterBorder: c.clusterLine,
+    edgeLabelBackground: c.label, mainBkg: c.node, nodeBorder: c.border, titleColor: c.text,
+    attributeBackgroundColorOdd: c.bg, attributeBackgroundColorEven: c.cluster, rowOdd: c.bg, rowEven: c.cluster,
+  },
+});
+// Role classes for flowcharts: added after the first line, so a diagram can use them without defining them.
+const roles = Object.entries({ start: c.start, done: c.done, stop: c.stop, ext: c.ext, store: c.store, warn: c.warn })
+  .map(([k, [fill, stroke]]) => `  classDef ${k} fill:${fill},stroke:${stroke},color:${c.text}${k === 'ext' || k === 'stop' ? ',stroke-dasharray:4 3' : ''}`)
+  .join('\n');
+// Flowcharts use ELK (fewer crossing lines); data models keep the classic layout, which ELK spreads out.
+const withRoles = src => /^\s*(flowchart|graph)\b/.test(src) ? '---\nconfig:\n  layout: elk\n---\n' + src.replace(/^(.*)$/m, '$1\n' + roles) : src;
+
+let n = 0;
+for (const code of [...doc.querySelectorAll('pre > code.language-mermaid')]) {
+  const src = code.textContent;
+  const box = document.createElement('div');
+  box.className = 'diagram';
+  try {
+    const { svg } = await mermaid.render('d' + ++n, withRoles(src));
+    box.innerHTML = '<div class="scroll">' + svg + '</div><button class="expand" type="button">Expand</button>';
+    // Fit the card: shrink a wide diagram, but not below 65% (text stays readable); past that it scrolls.
+    const el = box.querySelector('svg');
+    const w = el.viewBox.baseVal.width || parseFloat(el.getAttribute('width'));
+    if (w) el.setAttribute('style', `width:100%;max-width:${w}px;min-width:${Math.round(w * 0.65)}px;height:auto`);
+  } catch (e) {
+    box.className = 'diagram error';
+    box.innerHTML = '<strong>This diagram has an error.</strong><pre></pre><pre></pre>';
+    box.querySelectorAll('pre')[0].textContent = String(e.message || e).trim();
+    box.querySelectorAll('pre')[1].textContent = src;
+  }
+  code.parentElement.replaceWith(box);
+}
+
+// Expand: the diagram fills the window; the wheel zooms at the pointer, drag pans, Esc closes.
+doc.addEventListener('click', ev => {
+  const btn = ev.target.closest('.diagram .expand');
+  if (!btn) return;
+  const svg = btn.parentElement.querySelector('svg');
+  const sec = btn.closest('section');
+  const heading = [...(sec ? sec.querySelectorAll('h2, h3') : [])].filter(h => h.compareDocumentPosition(btn) & Node.DOCUMENT_POSITION_FOLLOWING).pop();
+  const v = document.createElement('div');
+  v.className = 'viewer';
+  v.setAttribute('role', 'dialog');
+  v.setAttribute('aria-modal', 'true');
+  v.innerHTML = '<div class="bar"><span></span><button data-z="-1" aria-label="Zoom out">−</button><button data-z="0">Fit</button><button data-z="1" aria-label="Zoom in">+</button><button data-close>Close</button></div><div class="stage"><div></div></div>';
+  v.querySelector('.bar span').textContent = heading ? heading.textContent : 'Diagram';
+  const stage = v.querySelector('.stage'), inner = stage.firstChild;
+  const copy = svg.cloneNode(true);
+  inner.appendChild(copy);
+  document.body.appendChild(v);
+  const vb = svg.viewBox.baseVal, w = vb.width || 800, h = vb.height || 600;
+  copy.removeAttribute('style');
+  copy.setAttribute('width', w); copy.setAttribute('height', h);
+  let s = 1, x = 0, y = 0;
+  const put = () => { inner.style.transform = `translate(${x}px,${y}px) scale(${s})`; };
+  const fit = () => {
+    const r = stage.getBoundingClientRect();
+    s = Math.min((r.width - 40) / w, (r.height - 40) / h, 2);
+    x = (r.width - w * s) / 2; y = (r.height - h * s) / 2; put();
+  };
+  const zoom = (f, px, py) => { const ns = Math.min(Math.max(s * f, 0.1), 6); x = px - (px - x) * ns / s; y = py - (py - y) * ns / s; s = ns; put(); };
+  fit();
+  stage.addEventListener('wheel', e => { e.preventDefault(); const r = stage.getBoundingClientRect(); zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+  let drag = null;
+  stage.addEventListener('pointerdown', e => { drag = [e.clientX - x, e.clientY - y]; stage.classList.add('drag'); stage.setPointerCapture(e.pointerId); });
+  stage.addEventListener('pointermove', e => { if (drag) { x = e.clientX - drag[0]; y = e.clientY - drag[1]; put(); } });
+  stage.addEventListener('pointerup', () => { drag = null; stage.classList.remove('drag'); });
+  const close = () => { v.remove(); removeEventListener('keydown', key); btn.focus(); };
+  const key = e => { if (e.key === 'Escape') close(); };
+  addEventListener('keydown', key);
+  v.querySelector('.bar').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.hasAttribute('data-close')) return close();
+    const z = +b.dataset.z, r = stage.getBoundingClientRect();
+    if (z === 0) fit(); else zoom(z > 0 ? 1.25 : 0.8, r.width / 2, r.height / 2);
+  });
+  v.querySelector('[data-close]').focus();
+});
+
+// Pages: the overview (text before the first ##), each ## section's intro, and each ### subsection. One page shows
+// at a time, so no page gets long; the side menu and the pager move between them.
+const slug = t => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'section';
+// A heading's requirement list ("Email in (R3, R6–R8)") stays on the page but not in the menu, links and pager.
+const idList = /\s*\((R\d+[^()]*)\)\s*$/;
+const short = t => t.replace(idList, '') || t;
+const pages = [];
+const newPage = (id, title, parent) => {
+  const p = document.createElement('section');
+  p.id = id;
+  p.dataset.title = title;
+  if (parent) p.dataset.parent = parent;
+  pages.push(p);
+  return p;
+};
+let secPage = newPage('overview', 'Overview');
+let page = secPage;
+for (const node of [...doc.childNodes]) {
+  const text = node.textContent;
+  const ids = /^H[23]$/.test(node.nodeName) && text.match(idList);
+  if (ids) {
+    const last = node.lastChild;
+    if (last && last.nodeType === 3 && idList.test(last.nodeValue)) {
+      last.nodeValue = last.nodeValue.replace(idList, ' ');
+      const span = document.createElement('span');
+      span.className = 'ids';
+      span.textContent = ids[1];
+      node.appendChild(span);
+    }
+  }
+  if (node.nodeName === 'H2') page = secPage = newPage(slug(text), short(text));
+  else if (node.nodeName === 'H3') {
+    page = newPage(secPage.id + '--' + slug(text), short(text), secPage.id);
+    const crumb = document.createElement('a');
+    crumb.className = 'crumb';
+    crumb.href = '#' + secPage.id;
+    crumb.textContent = secPage.dataset.title;
+    page.appendChild(crumb);
+  }
+  page.appendChild(node);
+}
+// An overview with only the title is no page of its own: the title opens the first section.
+if (pages.length > 1 && [...pages[0].children].every(el => el.nodeName === 'H1')) {
+  pages[1].prepend(...pages[0].childNodes);
+  pages.shift();
+}
+// Decisions grouped under a date heading: the list items drop the same date in front.
+for (const p of pages) {
+  const d = p.dataset.title;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) continue;
+  p.querySelectorAll('li').forEach(li => {
+    const t = li.firstChild;
+    if (t && t.nodeType === 3 && t.nodeValue.startsWith(d)) t.nodeValue = t.nodeValue.slice(d.length).replace(/^\s*[—–-]\s*/, '');
+  });
+}
+// A section page lists its subsections.
+for (const p of pages) {
+  const subs = pages.filter(q => q.dataset.parent === p.id);
+  if (!subs.length) continue;
+  const ul = document.createElement('ul');
+  ul.className = 'toc';
+  for (const q of subs) {
+    const li = document.createElement('li');
+    const a = document.createElement('a');
+    a.href = '#' + q.id;
+    a.textContent = q.dataset.title;
+    li.appendChild(a);
+    ul.appendChild(li);
+  }
+  p.appendChild(ul);
+}
+const list = pages.filter(p => p.textContent.trim());
+doc.replaceChildren(...list);
+const nav = document.getElementById('nav');
+const h1 = doc.querySelector('h1');
+nav.innerHTML = '<div class="title"></div>';
+nav.firstChild.textContent = h1 ? h1.textContent : document.title;
+list.forEach((p, i) => {
+  const a = document.createElement('a');
+  a.href = '#' + p.id;
+  if (p.dataset.parent) { a.className = 'sub'; a.dataset.parent = p.dataset.parent; }
+  a.textContent = p.dataset.title;
+  nav.appendChild(a);
+  const pager = document.createElement('div');
+  pager.className = 'pager';
+  const link = (j, label) => {
+    if (j < 0 || j >= list.length) return document.createElement('span');
+    const l = document.createElement('a');
+    l.href = '#' + list[j].id;
+    l.textContent = label;
+    const t = document.createElement('span');
+    t.textContent = list[j].dataset.title;
+    l.appendChild(t);
+    return l;
+  };
+  pager.append(link(i - 1, '← Previous'), link(i + 1, 'Next →'));
+  pager.lastChild.classList.add('next');
+  p.appendChild(pager);
+});
+// The tracker: filter rows by text and by status, 20 rows per page.
+for (const table of doc.querySelectorAll('table')) {
+  const headCells = [...table.querySelectorAll('th')].map(th => th.textContent.trim().toLowerCase());
+  const col = headCells.indexOf('status');
+  const rows = [...table.querySelectorAll('tbody tr')];
+  if (col < 0 || rows.length < 15) continue;
+  const bar = document.createElement('div');
+  bar.className = 'filters';
+  bar.innerHTML = '<input type="search" placeholder="Filter rows" aria-label="Filter rows"><select aria-label="Status"><option value="">Any status</option><option>planned</option><option>building</option><option>done</option><option>changed</option><option>dropped</option></select>';
+  table.before(bar);
+  const more = document.createElement('div');
+  more.className = 'rows';
+  more.innerHTML = '<span></span><button type="button">← Previous</button><button type="button">Next →</button>';
+  table.after(more);
+  const [box, pick] = bar.children;
+  const [count, prev, next] = more.children;
+  const size = 20;
+  let start = 0;
+  const apply = () => {
+    const q = box.value.trim().toLowerCase();
+    const hit = rows.filter(tr => (!q || tr.textContent.toLowerCase().includes(q)) && (!pick.value || (tr.children[col]?.textContent || '').trim() === pick.value));
+    start = Math.min(start, Math.max(0, hit.length - 1 - ((hit.length - 1) % size)));
+    rows.forEach(tr => { tr.style.display = 'none'; });
+    hit.slice(start, start + size).forEach(tr => { tr.style.display = ''; });
+    count.textContent = hit.length ? `Rows ${start + 1}–${Math.min(start + size, hit.length)} of ${hit.length}` : 'No rows';
+    prev.disabled = start === 0;
+    next.disabled = start + size >= hit.length;
+  };
+  box.addEventListener('input', () => { start = 0; apply(); });
+  pick.addEventListener('change', () => { start = 0; apply(); });
+  prev.addEventListener('click', () => { start = Math.max(0, start - size); apply(); });
+  next.addEventListener('click', () => { start += size; apply(); });
+  apply();
+}
+const show = () => {
+  const id = decodeURIComponent(location.hash.slice(1));
+  const target = id && document.getElementById(id);
+  const p = (target && target.closest('main > section')) || list[0];
+  list.forEach(s => s.classList.toggle('on', s === p));
+  nav.querySelectorAll('a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + p.id));
+  // The menu lists the subsections of the open section only.
+  const open = p.dataset.parent || p.id;
+  nav.querySelectorAll('a.sub').forEach(a => { a.hidden = a.dataset.parent !== open; });
+  if (target && target !== p) target.scrollIntoView(); else window.scrollTo(0, 0);
+};
+addEventListener('hashchange', show);
+show();
+document.body.dataset.ready = '1';
+</script>
+</body>
+</html>
