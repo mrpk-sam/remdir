@@ -31,6 +31,8 @@ Open a new shell. Keep the line last in the file, after anything else that sets 
 | `remdir -c` | Deletes all entries of this folder, after asking |
 | `remdir -h` | Options |
 
+- With `-r`, `.` is this folder and `./api` is a subfolder.
+- Color shows only in a terminal. Set `NO_COLOR=1` to turn it off.
 - `cd` is listed in the folder it was typed in.
 - In bash, `exit` and commands cut off by closing the terminal are not recorded.
 - Renaming a folder does not move its history.

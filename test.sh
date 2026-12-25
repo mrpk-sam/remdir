@@ -57,9 +57,18 @@ is 'R2 R5 other folder, remdir left out' "$(look "$H/y")" "    1  echo in-y${nl}
 hasnt 'R3 log' "$(cat "$LOG")" secret
 is 'R6 last 2' "$(look "$H/x" 2)" "    2  echo 'b\\n	c'${nl}    3  cd ../y"
 is 'R6 last 0' "$(look "$H/x" 0)" ''
-is 'R7 subfolders' "$(look "$H/x" -r 2)" "    3  $H/x  cd ../y${nl}    1  $H/x/sub  echo in-sub"
+is 'R7 subfolders' "$(look "$H/x" -r 2)" "    3  .  cd ../y${nl}    1  ./sub  echo in-sub"
 hasnt 'R7 similar name' "$(look "$H/x" -r)" in-xy
-has 'R7 from /' "$(look / -r)" in-xy
+has 'R7 from /' "$(look / -r)" "  .$H/xy  echo in-xy"
+tty() { # settings, remdir arguments; lists in a terminal of its own
+  if [ "$kind" = bash ]; then set -- "$@" "${BASH_BIN:-bash}"; else set -- "$@" "${ZSH_BIN:-zsh} -f"; fi
+  (cd "$H/x" && env TERM=xterm HOME="$H" $1 script -qec "$3 -c '. ~/.remdir.sh; remdir $2'" /dev/null </dev/null | tr -d '\r')
+}
+e=$(printf '\033')
+is 'R19 color' "$(tty '' '-r 1')" "$e[2m    1$e[0m  $e[36m./sub$e[0m  echo in-sub"
+is 'R19 NO_COLOR' "$(tty NO_COLOR=1 '-r 1')" '    1  ./sub  echo in-sub'
+is 'R19 dumb terminal' "$(tty TERM=dumb '-r 1')" '    1  ./sub  echo in-sub'
+hasnt 'R19 piped' "$(tty '' '-r | cat')" "$e"
 is 'R14 mode' "$(mode "$LOG")" -rw-------
 is 'R9 missing entry' "$(look "$H/x" -d 9)" "No entry 9 in $H/x"
 before=$(wc -l <"$LOG")

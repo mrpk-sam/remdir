@@ -27,10 +27,12 @@ The shell's `history` command lists every command, wherever it was run. `remdir`
   - Done when: three commands run in a folder print as 1, 2, 3 in the order they ran.
 - **R6** — The user can run `remdir N` to list the last N commands of the folder.
   - Done when: with five commands recorded, `remdir 2` prints numbers 4 and 5.
-- **R7** — The user can run `remdir -r` to include subfolders, with the folder shown on each line. Each number is the entry's number in its own folder, so `-d` accepts it there.
+- **R7** — The user can run `remdir -r` to include subfolders, with the folder shown on each line, relative to the current one (`.`, `./sub`). Each number is the entry's number in its own folder, so `-d` accepts it there.
   - Done when: in `/tmp/x`, `-r` lists commands from `/tmp/x/sub` but not from `/tmp/xy`.
 - **R8** — The system must list a multi-line command as one entry.
   - Done when: a three-line `for` loop is one entry: with its three lines in zsh, and as bash's own history holds it (by default one line joined with `;`) in bash.
+- **R19** — The system must dim the numbers and color the folders when it lists to a terminal.
+  - Done when: a terminal gets color, and a pipe, a file, `NO_COLOR` or a `dumb` terminal gets plain text.
 
 ### Deleting
 - **R9** — The user can run `remdir -d N` to delete one entry of the current folder.

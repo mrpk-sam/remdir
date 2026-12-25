@@ -99,9 +99,11 @@ __remdir_zsh_line() {
 
 # Lists or filters the log. Values go through the environment because awk -v
 # changes backslashes. $1 is list, tree, count, delete or clear.
-# Exits 3 when nothing matches.
+# Exits 3 when nothing matches. Color only in a terminal, and not with NO_COLOR.
 __remdir_awk() {
-  LC_ALL=C REMDIR_DO=$1 REMDIR_DIR=$2 REMDIR_N=$3 command awk '
+  local color=''
+  [[ ! -t 1 || -n ${NO_COLOR-} || ${TERM:-dumb} == dumb ]] || color=1
+  LC_ALL=C REMDIR_COLOR=$color REMDIR_DO=$1 REMDIR_DIR=$2 REMDIR_N=$3 command awk '
     function plain(s,   out, i, c) {
       out = ""
       while ((i = index(s, "\\")) > 0) {
@@ -126,6 +128,7 @@ __remdir_awk() {
       act = ENVIRON["REMDIR_DO"]; dir = ENVIRON["REMDIR_DIR"]; n = ENVIRON["REMDIR_N"]
       under = (dir == "/" ? "/" : dir "/")
       found = 0
+      if (ENVIRON["REMDIR_COLOR"]) { dim = "\033[2m"; cyan = "\033[36m"; off = "\033[0m" }
     }
     {
       hit = ($2 == dir)
@@ -140,8 +143,8 @@ __remdir_awk() {
     hit {
       found++
       if (act == "count") next
-      line = sprintf("%5d  ", num)
-      if (act == "tree") line = line safe($2) "  "
+      line = dim sprintf("%5d", num) off "  "
+      if (act == "tree") line = line cyan ($2 == dir ? "." : "./" safe(substr($2, length(under) + 1))) off "  "
       line = line safe(plain(substr($0, length($1) + length($2) + 3)))
       if (n == "") print line
       else if (n + 0 > 0) { keep[found] = line; delete keep[found - n] }
