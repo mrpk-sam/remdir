@@ -72,7 +72,7 @@ flowchart TD
 ### Install (R11)
 ```mermaid
 flowchart LR
-  copy(["Run install.sh"]):::start --> file["remdir.sh copied"] --> line["Load line added once"] --> open["Open a new shell"] --> ok["remdir works"]:::done
+  copy(["Run install.sh"]):::start --> file["remdir.sh downloaded"] --> line["Load line added once"] --> open["Open a new shell"] --> ok["remdir works"]:::done
 ```
 
 ## Screens
@@ -121,6 +121,7 @@ erDiagram
 | R17 | Unsafe log locations refused (Quality) | Log file, Errors | done | |
 | R18 | Recorded text never run (Quality) | `remdir.sh` | done | |
 | R19 | Color in a terminal only (Listing) | List | done | |
+| R20 | One-command removal (Setup and help) | `uninstall.sh` | done | |
 
 ## Build order
 1. bash: record and list the current folder (R1–R6, R8, R13, R14), with tests
@@ -130,6 +131,8 @@ erDiagram
 
 ## Decisions
 ### 2026-12-25
+- 2026-12-25 — Public repo, MIT license, install by one `curl` line — no clone needed
+- 2026-12-25 — GitHub Actions runs the tests on Ubuntu 22.04 and 24.04 — directly on the runner, no Docker
 - 2026-12-25 — `install.sh` copies the file and adds the load line — manual steps were easy to miss on updates
 - 2026-12-25 — Color and relative folders in the list (R19, R7) — full paths made `-r` hard to scan
 - 2026-12-25 — R16–R18 added — the user asked for security during the build

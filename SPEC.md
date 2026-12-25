@@ -41,10 +41,12 @@ The shell's `history` command lists every command, wherever it was run. `remdir`
   - Done when: answering `y` removes this folder's entries only; any other answer removes nothing.
 
 ### Setup and help
-- **R11** — The user can install or update it with one command, `install.sh`.
+- **R11** — The user can install or update it with one command, without a clone and without `sudo`.
   - Done when: following the README in an empty home folder gives a working `remdir` in a new shell. Running it again updates the file and leaves the shell config unchanged.
 - **R12** — The user can run `remdir -h` to see the options.
   - Done when: it prints every option. An unknown option prints the cause and exits with a non-zero status.
+- **R20** — The user can remove it with one command.
+  - Done when: the file and the load line are gone, the rest of the shell config is unchanged, and the recorded history is kept.
 
 ## Quality
 - **R13** — The system must leave the shell's `history` command, its history file and any existing prompt hooks working. Done when: `history` output is the same with and without `remdir` loaded, and a prompt hook set earlier still runs.

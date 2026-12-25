@@ -200,6 +200,23 @@ is 'R11 new file' "$(cmp "$src" "$H/.remdir.sh" 2>&1)" ''
 is 'R11 one load line' "$(grep -c remdir "$rc")" 1
 is 'R11 other shell left alone' "$(ls -d "$H/.bashrc" "$H/.zshrc" 2>/dev/null)" "$rc"
 
+# R11, R20: piped from the web, then removed
+fresh
+rm "$H/.remdir.sh" "$H/.bashrc" "$H/.zshrc"
+printf 'alias zz=true\n\n' >"$H/${rc##*/}"
+rc=$H/${rc##*/}
+echo 'echo WRONG' >"$H/x/remdir.sh"
+piped() { (cd "$H/x" && env -u ZDOTDIR -u REMDIR_FILE HOME="$H" SHELL="/bin/$kind" REMDIR_URL="$1" sh 2>&1 <"${src%/*}/$2"); }
+has 'R11 piped' "$(piped "file://${src%/*}" install.sh)" 'Installed.'
+is 'R11 piped file' "$(cmp "$src" "$H/.remdir.sh" 2>&1)" ''
+is 'R11 piped works' "$(printf 'zz\nremdir\n' | run)" '    1  zz'
+has 'R11 download fails' "$(piped file:///nowhere install.sh; echo "$?")" "Couldn't download"
+has 'R11 wrong content' "$(piped "file://$H/x" install.sh)" 'Nothing changed.'
+is 'R11 old copy kept' "$(cmp "$src" "$H/.remdir.sh" 2>&1; ls "$H/.remdir.sh.new" 2>/dev/null)" ''
+has 'R20 removed' "$(piped '' uninstall.sh)" "Recorded history kept in $LOG"
+is 'R20 config restored' "$(cat "$rc"; echo x)" "alias zz=true${nl}${nl}x"
+is 'R20 file gone, history kept' "$(cd "$H" && ls -d .remdir*)" .remdir_history
+
 # A lock left by a killed shell
 fresh
 mkdir "$LOG.lock"
