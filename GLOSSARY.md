@@ -1,5 +1,5 @@
 # Glossary — remdir
-<!-- verified: 2026-12-25 @ fc8d691 -->
+<!-- verified: 2026-12-25 @ 5ad66cc -->
 
 Shell history limited to the current folder, for bash 4.4+ and zsh 5+. One file, loaded by the user's shell config.
 
@@ -9,15 +9,15 @@ Shell history limited to the current folder, for bash 4.4+ and zsh 5+. One file,
 
 ## Terms
 - **Entry number** — position among its own folder's entries, counted at listing time, not stored; shifts after a delete
-- **Tree** — internal name for `-r` (folder plus subfolders). `remdir.sh:132`
+- **Tree** — internal name for `-r` (folder plus subfolders). `remdir.sh:135`
 
 ## Modules
-- **`remdir`** — parses options, prints messages. Returns 1 for an unsafe log, a missing entry or a declined `-c`; 2 for wrong options. `remdir.sh:186`
+- **`remdir`** — parses options, prints messages. Returns 1 for an unsafe log, a missing entry or a declined `-c`; 2 for wrong options. `remdir.sh:189`
 - **`__remdir_bash_prompt`** — bash recorder, last in `PROMPT_COMMAND`; files the last command under the folder saved at the previous prompt. `remdir.sh:74`
 - **`__remdir_zsh_line`** — zsh recorder, a `zshaddhistory` hook; runs before the command. `remdir.sh:93`
 - **`__remdir_record`** — skips blank, space-first and `remdir` lines, then appends. `remdir.sh:52`
 - **`__remdir_awk`** — all reading and filtering of the log; exit 3 means no match. `remdir.sh:103`
-- **`__remdir_rewrite`** — delete and clear, through `<log>.tmp` and `mv`. `remdir.sh:159`
+- **`__remdir_rewrite`** — delete and clear, through `<log>.tmp` and `mv`. `remdir.sh:162`
 - **`__remdir_check_log`** — sets the log path and refuses unsafe ones. `remdir.sh:11`
 
 ## Data
@@ -27,6 +27,7 @@ Shell history limited to the current folder, for bash 4.4+ and zsh 5+. One file,
 ## Config
 - `REMDIR_FILE` — absolute path of the log; set before the load line. `remdir.sh:12`
 - `BASH_BIN`, `ZSH_BIN` — shell builds the tests use. `test.sh`
+- `NO_COLOR` — any value turns color off; also off when output is not a terminal. `remdir.sh:105`
 
 ## Rules
 - Call external tools through `command`, and `pwd`, `printf`, `history` and `read` through `builtin`, so user aliases don't apply.
