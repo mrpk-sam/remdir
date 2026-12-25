@@ -217,6 +217,13 @@ has 'R20 removed' "$(piped '' uninstall.sh)" "Recorded history kept in $LOG"
 is 'R20 config restored' "$(cat "$rc"; echo x)" "alias zz=true${nl}${nl}x"
 is 'R20 file gone, history kept' "$(cd "$H" && ls -d .remdir*)" .remdir_history
 
+# R20: the load line is the only line
+fresh
+rm "$H/.bashrc" "$H/.zshrc"
+piped "file://${src%/*}" install.sh >/dev/null
+has 'R20 only line' "$(piped '' uninstall.sh; echo "exit $?")" "exit 0"
+is 'R20 only line, nothing left' "$(cat "$H/${rc##*/}"; cd "$H" && ls -d .remdir* 2>/dev/null)" ''
+
 # A lock left by a killed shell
 fresh
 mkdir "$LOG.lock"
