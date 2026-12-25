@@ -1,0 +1,194 @@
+#!/usr/bin/env bash
+# Runs remdir.sh in real interactive shells, each test in a new temporary home.
+# Usage: ./test.sh [bash|zsh]   Default: both. BASH_BIN / ZSH_BIN pick a build.
+src=$(cd "$(dirname "$0")" && pwd -P)/remdir.sh
+
+if [ $# -ne 1 ]; then
+  "$0" bash & b=$!
+  "$0" zsh & z=$!
+  status=0
+  wait $b || status=1
+  wait $z || status=1
+  exit $status
+fi
+
+kind=$1 fails=0 count=0 nl=$'\n'
+T=$(mktemp -d /tmp/remdir-test.XXXXXX) || exit 1
+trap 'rm -rf "${T:?}"' EXIT
+
+fresh() { # new home with x, x/sub, xy, y; $1 = config before the load line
+  H=$(mktemp -d "$T/home.XXXXXX") || exit 1
+  H=$(cd "$H" && pwd -P)
+  mkdir -p "$H/x/sub" "$H/y" "$H/xy"
+  LOG=$H/.remdir_history
+  cp "$src" "$H/.remdir.sh"
+  printf '%s\n. ~/.remdir.sh\n' "${1-}" >"$H/.bashrc"
+  cp "$H/.bashrc" "$H/.zshrc"
+}
+run() { # feeds stdin to an interactive shell that starts in $H/x
+  if [ "$kind" = bash ]; then set -- "${BASH_BIN:-bash}" --noprofile --rcfile "$H/.bashrc" --noediting -i
+  else set -- "${ZSH_BIN:-zsh}" -d -i; fi
+  (cd "$H/x" && env -i HOME="$H" ZDOTDIR="$H" PATH="$PATH" TERM=dumb LANG=C.UTF-8 "$@" 2>"$H/err")
+}
+look() { # folder, remdir arguments
+  (cd "$1" && shift && HOME=$H "${BASH_BIN:-bash}" -c '. ~/.remdir.sh; remdir "$@"' _ "$@" 2>&1)
+}
+bad() { fails=$((fails + 1)); printf 'FAIL %s: %s\n--- got\n%s\n--- %s\n%s\n' "$kind" "$@"; }
+is() { count=$((count + 1)); [ "$2" = "$3" ] || bad "$1" "$2" want "$3"; }
+has() { count=$((count + 1)); case $2 in *"$3"*) ;; *) bad "$1" "$2" missing "$3" ;; esac; }
+hasnt() { count=$((count + 1)); case $2 in *"$3"*) bad "$1" "$2" 'should not contain' "$3" ;; esac; }
+mode() { ls -l "$1" | cut -c1-10; }
+
+fresh
+run >/dev/null <<'X'
+echo a
+echo 'b\n	c'
+ echo secret
+cd ../y
+echo in-y
+remdir
+cd ../xy
+echo in-xy
+cd ../x/sub
+echo in-sub
+X
+is 'R1 R2 R5 list' "$(look "$H/x")" "    1  echo a${nl}    2  echo 'b\\n	c'${nl}    3  cd ../y"
+is 'R2 R5 other folder, remdir left out' "$(look "$H/y")" "    1  echo in-y${nl}    2  cd ../xy"
+hasnt 'R3 log' "$(cat "$LOG")" secret
+is 'R6 last 2' "$(look "$H/x" 2)" "    2  echo 'b\\n	c'${nl}    3  cd ../y"
+is 'R6 last 0' "$(look "$H/x" 0)" ''
+is 'R7 subfolders' "$(look "$H/x" -r 2)" "    3  $H/x  cd ../y${nl}    1  $H/x/sub  echo in-sub"
+hasnt 'R7 similar name' "$(look "$H/x" -r)" in-xy
+has 'R7 from /' "$(look / -r)" in-xy
+is 'R14 mode' "$(mode "$LOG")" -rw-------
+is 'R9 missing entry' "$(look "$H/x" -d 9)" "No entry 9 in $H/x"
+before=$(wc -l <"$LOG")
+is 'R9 delete' "$(look "$H/x" -d 2)" ''
+is 'R9 rest kept' "$(look "$H/x")" "    1  echo a${nl}    2  cd ../y"
+is 'R9 others kept' "$(($(wc -l <"$LOG") + 1))" "$((before))"
+has 'R10 asks' "$(echo n | look "$H/x" -c)" "Delete 2 commands recorded in $H/x? [y/N]"
+is 'R10 no' "$(look "$H/x" | grep -c .)" 2
+echo y | look "$H/x" -c >/dev/null
+is 'R10 yes' "$(look "$H/x")" "No commands recorded in $H/x"
+has 'R10 others kept' "$(look "$H/y")" in-y
+is 'R14 mode after rewrite' "$(mode "$LOG")" -rw-------
+is 'no leftovers' "$(ls -d "$LOG".* 2>/dev/null)" ''
+for o in N -r '-d N' -c -h; do has "R12 $o" "$(look "$H/x" -h)" "  $o  "; done
+is 'R12 unknown' "$(look "$H/x" -z; echo $?)" "Unknown option: -z. Run remdir -h for options.${nl}2"
+is 'R12 -d alone' "$(look "$H/x" -d; echo $?)" "Option -d needs an entry number. Run remdir -h for options.${nl}2"
+
+# R3 with the history settings that could matter
+for c in HISTCONTROL= HISTCONTROL=ignoreboth HISTCONTROL=erasedups; do
+  [ "$kind" = bash ] || c='setopt HIST_REDUCE_BLANKS NO_HIST_IGNORE_SPACE'
+  fresh "$c"
+  printf '%s\n' 'echo one' ' echo secret' 'echo two' 'echo one' | run >/dev/null
+  hasnt "R3 $c" "$(cat "$LOG")" secret
+  is "R1 $c" "$(look "$H/x")" "    1  echo one${nl}    2  echo two${nl}    3  echo one"
+done
+
+# R8
+fresh
+printf '%s\n' 'for i in 1 2; do' 'echo $i' 'done' | run >/dev/null
+if [ "$kind" = bash ]; then want='    1  for i in 1 2; do echo $i; done'
+else want="    1  for i in 1 2; do${nl}echo \$i${nl}done"; fi
+is 'R8 multi-line' "$(look "$H/x")" "$want"
+
+# R4: two shells record while a third deletes
+fresh
+echo 'echo old' | run >/dev/null
+seq -f 'echo p1-%g' 50 | run >/dev/null &
+p1=$!
+seq -f 'echo p2-%g' 50 | run >/dev/null &
+p2=$!
+sleep 0.3
+look "$H/x" -d 1 >/dev/null
+wait $p1 $p2
+is 'R4 both terminals' "$(look "$H/x" | grep -c 'echo p')" 100
+hasnt 'R4 deleted' "$(look "$H/x")" 'echo old'
+
+# R13: history, exit status and earlier hooks, with and without remdir
+if [ "$kind" = bash ]; then hook='PROMPT_COMMAND="echo hook:\$?;"' list=history
+else hook='precmd() { echo hook:$?; }' list='fc -l 1'; fi
+typed=$(printf '%s\n' true false 'cd ../y' "$list" 'echo st:$?')
+fresh "$hook"
+with=$(run <<<"$typed")
+fresh "$hook"
+: >"$H/.remdir.sh"
+is 'R13 same output' "$with" "$(run <<<"$typed")"
+has 'R13 hook ran' "$with" hook:1
+if [ "$kind" = bash ]; then
+  fresh 'HISTTIMEFORMAT="%F %T "; PROMPT_COMMAND=(true)'
+  echo 'echo timed' | run >/dev/null
+  is 'R13 array hook, time format' "$(look "$H/x")" '    1  echo timed'
+  fresh
+  echo 'echo previous-session' >"$H/.bash_history"
+  echo 'echo now' | run >/dev/null
+  is 'R1 earlier session left out' "$(look "$H/x")" '    1  echo now'
+  fresh
+  printf '%s\n' 'echo one' 'echo two' ' history -d -1' '' | run >/dev/null
+  hasnt 'R1 no repeat after history -d' "$(look "$H/x")" '    3  '
+fi
+
+# R13: the user's aliases, options and umask don't leak in or out
+fresh "alias rm='echo ALIAS' mkdir='echo ALIAS' awk='echo ALIAS'; umask 022; set -u; set -o noclobber"
+out=$(printf '%s\n' 'echo a' 'echo b' 'remdir -d 1' remdir umask | run)
+[ "$kind" = bash ] && want=0022 || want=022
+is 'R13 aliases, options, umask' "$out" "a${nl}b${nl}    1  echo b${nl}$want"
+is 'R13 no errors' "$(grep -e unbound -e "parameter not set" -e 'No such' -e 'not found' "$H/err")" ''
+
+# R16: text that would control the terminal
+fresh
+esc=$(printf '\033')
+mkdir "$H/x/${esc}[31mevil"
+printf 'echo "%s[31mred"\ncd *evil\necho in\n' "$esc" | HISTFILE= run >/dev/null
+out=$(look "$H/x" -r; look "$H/x/${esc}[31mevil" -d 7)
+hasnt 'R16 control codes' "$out" "$esc"
+has 'R16 folder still shown' "$out" '[31mevil'
+
+# R17: unsafe log locations
+fresh
+echo keep >"$H/target"
+ln -s "$H/target" "$LOG"
+echo 'echo a' | run >/dev/null
+is 'R17 symlink not written' "$(cat "$H/target")" keep
+has 'R17 symlink refused' "$(look "$H/x")" "Can't use $LOG."
+fresh REMDIR_FILE=log
+echo 'echo a' | run >/dev/null
+is 'R17 relative path not written' "$(ls "$H/x")" sub
+fresh
+echo 'echo a' | run >/dev/null
+chmod 644 "$LOG"
+echo 'echo b' | run >/dev/null
+is 'R14 open mode corrected' "$(mode "$LOG")" -rw-------
+if [ "$(id -u)" = 0 ]; then
+  fresh
+  echo x >"$LOG"
+  chown 12345 "$LOG"
+  echo 'echo a' | run >/dev/null
+  is "R17 other user's file" "$(cat "$LOG")" x
+fi
+
+# R18: recorded text is never run
+fresh
+printf '%s\n' "true '\$(touch $H/pwned)' '\`touch $H/pwned\`'" "true '; touch $H/pwned'" remdir 'remdir -r' 'remdir -d 1' | run >/dev/null
+mkdir "$H/x/\$(touch pwned)"
+look "$H/x/\$(touch pwned)" >/dev/null
+look "$H/x/\$(touch pwned)" -r >/dev/null
+is 'R18 nothing ran' "$(find "$H" -name pwned)" ''
+
+# A lock left by a killed shell
+fresh
+mkdir "$LOG.lock"
+echo 'echo after' | run >/dev/null
+is 'stale lock' "$(look "$H/x")" '    1  echo after'
+
+# Interrupted while waiting: another shell's lock stays
+fresh
+echo 'echo a' | run >/dev/null
+mkdir "$LOG.lock"
+(cd "$H/x" && HOME=$H timeout 1 "${BASH_BIN:-bash}" -c '. ~/.remdir.sh; remdir -d 1' 2>/dev/null)
+sleep 0.5
+is 'lock kept on interrupt' "$(ls -d "$LOG.lock" 2>&1)" "$LOG.lock"
+
+printf '%s: %d checks, %d failed\n' "$kind" "$count" "$fails"
+[ "$fails" -eq 0 ]

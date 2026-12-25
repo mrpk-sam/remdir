@@ -1,0 +1,45 @@
+# Glossary — remdir
+<!-- verified: 2026-12-25 @ fc8d691 -->
+
+Shell history limited to the current folder, for bash 4.4+ and zsh 5+. One file, loaded by the user's shell config.
+
+## Run
+- test: `./test.sh` (both shells at once) or `./test.sh bash` / `./test.sh zsh` · no build · install: `README.md`
+- plan page: `BLUEPRINT.html` is generated from `BLUEPRINT.md` by the blueprint skill; don't edit it
+
+## Terms
+- **Entry number** — position among its own folder's entries, counted at listing time, not stored; shifts after a delete
+- **Tree** — internal name for `-r` (folder plus subfolders). `remdir.sh:132`
+
+## Modules
+- **`remdir`** — parses options, prints messages. Returns 1 for an unsafe log, a missing entry or a declined `-c`; 2 for wrong options. `remdir.sh:186`
+- **`__remdir_bash_prompt`** — bash recorder, last in `PROMPT_COMMAND`; files the last command under the folder saved at the previous prompt. `remdir.sh:74`
+- **`__remdir_zsh_line`** — zsh recorder, a `zshaddhistory` hook; runs before the command. `remdir.sh:93`
+- **`__remdir_record`** — skips blank, space-first and `remdir` lines, then appends. `remdir.sh:52`
+- **`__remdir_awk`** — all reading and filtering of the log; exit 3 means no match. `remdir.sh:103`
+- **`__remdir_rewrite`** — delete and clear, through `<log>.tmp` and `mv`. `remdir.sh:159`
+- **`__remdir_check_log`** — sets the log path and refuses unsafe ones. `remdir.sh:11`
+
+## Data
+- **Log** — `~/.remdir_history`, mode 600. Line: `time<tab>folder<tab>command`; backslash, tab and newline are escaped in folder and command. `remdir.sh:66`
+- **Lock** — folder `<log>.lock`, held for each append and rewrite; taken over after about 5 s. `remdir.sh:35`
+
+## Config
+- `REMDIR_FILE` — absolute path of the log; set before the load line. `remdir.sh:12`
+- `BASH_BIN`, `ZSH_BIN` — shell builds the tests use. `test.sh`
+
+## Rules
+- Call external tools through `command`, and `pwd`, `printf`, `history` and `read` through `builtin`, so user aliases don't apply.
+- Only tools on a base Linux install, and `awk` code that runs in mawk, gawk and busybox.
+- No Docker, for running, installing or testing (owner's decision, `SPEC.md`).
+- Never print stored text without `safe()` in `awk`, or the `[[:cntrl:]]` replacement in the shell.
+
+## Gotchas
+- Test names carry the requirement number from `SPEC.md`. `look` in `test.sh` always reads with bash; to test zsh's own `remdir`, type it through `run`.
+- Set signal traps only after taking the lock, or an interrupt releases another shell's lock.
+- Before bash 5.1, only element 0 of a `PROMPT_COMMAND` array runs.
+- Command text must not reach an external program's arguments: other users could read it in the process list.
+- Pass values to `awk` through the environment; `awk -v` changes backslashes.
+- bash sees a command only after it finishes, so `exit` is never recorded.
+- bash history numbers can go down (`history -d`) or stay the same (`erasedups`), so the recorder compares number and text.
+- The code runs inside the user's shell: anything set outside a subshell or `local` leaks into it.
