@@ -185,6 +185,21 @@ look "$H/x/\$(touch pwned)" >/dev/null
 look "$H/x/\$(touch pwned)" -r >/dev/null
 is 'R18 nothing ran' "$(find "$H" -name pwned)" ''
 
+# R11: install in an empty home, then update
+fresh
+rm "$H/.remdir.sh" "$H/.bashrc" "$H/.zshrc"
+[ "$kind" = bash ] && rc=$H/.bashrc || rc=$H/.zshrc
+printf 'alias zz=true' >"$rc"
+setup() { env -u ZDOTDIR HOME="$H" SHELL="/bin/$kind" "${src%/*}/install.sh"; }
+is 'R11 install' "$(setup)" "Added to $rc${nl}Installed. Open a new terminal, or run: . ~/.remdir.sh"
+is 'R11 config' "$(cat "$rc")" "alias zz=true${nl}. ~/.remdir.sh"
+is 'R11 works' "$(printf 'zz\nremdir\n' | run)" '    1  zz'
+echo old >"$H/.remdir.sh"
+is 'R11 update' "$(setup)" 'Updated. Open a new terminal, or run: . ~/.remdir.sh'
+is 'R11 new file' "$(cmp "$src" "$H/.remdir.sh" 2>&1)" ''
+is 'R11 one load line' "$(grep -c remdir "$rc")" 1
+is 'R11 other shell left alone' "$(ls -d "$H/.bashrc" "$H/.zshrc" 2>/dev/null)" "$rc"
+
 # A lock left by a killed shell
 fresh
 mkdir "$LOG.lock"

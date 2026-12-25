@@ -4,7 +4,7 @@
 Shell history limited to the current folder, for bash 4.4+ and zsh 5+. One file, loaded by the user's shell config.
 
 ## Run
-- test: `./test.sh` (both shells at once) or `./test.sh bash` / `./test.sh zsh` · no build · install: `README.md`
+- test: `./test.sh` (both shells at once) or `./test.sh bash` / `./test.sh zsh` · no build · install or update: `./install.sh`
 - plan page: `BLUEPRINT.html` is generated from `BLUEPRINT.md` by the blueprint skill; don't edit it
 
 ## Terms

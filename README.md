@@ -11,14 +11,16 @@ Shell history for the current folder. Works in bash 4.4+ and zsh 5+.
 
 ## Install
 
-From this folder:
-
 ```sh
-cp remdir.sh ~/.remdir.sh
-echo '. ~/.remdir.sh' >> ~/.bashrc    # zsh: ~/.zshrc
+git clone https://github.com/mrpk-sam/remdir
+remdir/install.sh
 ```
 
-Open a new shell. Keep the line last in the file, after anything else that sets `PROMPT_COMMAND`. Recording starts here: older history has no folder information.
+Open a new terminal. Recording starts here: older history has no folder information.
+
+To update, from the `remdir` folder: `git pull && ./install.sh`
+
+The installer copies `remdir.sh` to `~/.remdir.sh` and adds `. ~/.remdir.sh` to `~/.bashrc` or `~/.zshrc`. In bash, keep that line after anything else that sets `PROMPT_COMMAND`.
 
 ## Use
 
