@@ -76,7 +76,7 @@ flowchart LR
 ```
 
 ## Screens
-- **List** — number and command per line; `-r` adds the folder. Flows: List commands
+- **List** — number and command per line; `-r` adds the folder, relative to the current one. Numbers dimmed, folders cyan, commands in the terminal's own color. Flows: List commands
 - **Empty** — "No commands recorded in /tmp/x"
 - **Confirm** — "Delete 12 commands recorded in /tmp/x? [y/N]". Flows: Delete entries
 - **Errors** — "No entry 40 in /tmp/x", "Unknown option: -z. Run remdir -h for options."
@@ -120,6 +120,7 @@ erDiagram
 | R16 | Control codes shown as text (Quality) | List | done | |
 | R17 | Unsafe log locations refused (Quality) | Log file, Errors | done | |
 | R18 | Recorded text never run (Quality) | `remdir.sh` | done | |
+| R19 | Color in a terminal only (Listing) | List | done | |
 
 ## Build order
 1. bash: record and list the current folder (R1–R6, R8, R13, R14), with tests
@@ -129,6 +130,7 @@ erDiagram
 
 ## Decisions
 ### 2026-12-25
+- 2026-12-25 — Color and relative folders in the list (R19, R7) — full paths made `-r` hard to scan
 - 2026-12-25 — R16–R18 added — the user asked for security during the build
 - 2026-12-25 — The recorder builds each entry inside the shell — command text never appears in the process list
 - 2026-12-25 — One shell file, no Docker and no compiled program — works on any processor type with nothing to install
