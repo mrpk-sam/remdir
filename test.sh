@@ -1,14 +1,17 @@
 #!/usr/bin/env bash
 # Runs remdir.sh in real interactive shells, each test in a new temporary home.
-# Usage: ./test.sh [bash|zsh]   Default: both. BASH_BIN / ZSH_BIN pick a build.
+# Usage: ./test.sh [bash|zsh|fish]   Default: all. BASH_BIN, ZSH_BIN and FISH_BIN
+# pick a build.
 src=$(cd "$(dirname "$0")" && pwd -P)/remdir.sh
 
 if [ $# -ne 1 ]; then
   "$0" bash & b=$!
   "$0" zsh & z=$!
+  "$0" fish & f=$!
   status=0
   wait $b || status=1
   wait $z || status=1
+  wait $f || status=1
   exit $status
 fi
 
@@ -38,6 +41,53 @@ is() { count=$((count + 1)); [ "$2" = "$3" ] || bad "$1" "$2" want "$3"; }
 has() { count=$((count + 1)); case $2 in *"$3"*) ;; *) bad "$1" "$2" missing "$3" ;; esac; }
 hasnt() { count=$((count + 1)); case $2 in *"$3"*) bad "$1" "$2" 'should not contain' "$3" ;; esac; }
 mode() { ls -l "$1" | cut -c1-10; }
+
+finish() {
+  printf '%s: %d checks, %d failed\n' "$kind" "$count" "$fails"
+  [ "$fails" -eq 0 ]
+  exit
+}
+
+if [ "$kind" = fish ]; then
+  # fish reports typed lines only in a real terminal, so these tests send the
+  # same event that it sends.
+  fish=$(command -v "${FISH_BIN:-fish}") || { echo 'fish is not installed'; exit 1; }
+  mkdir "$T/bin"
+  ln -s "$fish" "$T/bin/fish"
+  fresh
+  rm "$H/.remdir.sh" "$H/.bashrc" "$H/.zshrc"
+  CONF=$H/.config/fish/conf.d/remdir.fish
+  script() { # installer or uninstaller, in $H, where bash is the login shell
+    env -u ZDOTDIR -u XDG_CONFIG_HOME -u REMDIR_FILE HOME="$H" SHELL=/bin/bash PATH="$T/bin:$PATH" "${src%/*}/$1"
+  }
+  go() { # fish code, run in $H/x; $2 = extra fish option
+    (cd "$H/x" && env -i HOME="$H" PATH="$PATH" TERM=dumb LANG=C.UTF-8 "$fish" ${2-} -i -c "$1" 2>&1 </dev/null)
+  }
+  has 'R11 install' "$(script install.sh)" 'Installed for bash, fish.'
+  is 'R11 file' "$(cmp "${src%/*}/remdir.fish" "$CONF" 2>&1)" ''
+  go "emit fish_preexec 'echo a'
+    emit fish_preexec ' echo secret'
+    emit fish_preexec 'for i in 1 2
+echo \$i
+end'
+    emit fish_preexec 'cd ../y'; cd ../y; emit fish_preexec 'echo in-y'; emit fish_preexec remdir
+    emit fish_preexec 'echo (touch ~/pwned) \\n \"q\"'" >/dev/null
+  is 'R1 R2 R8 list' "$(go remdir)" "    1  echo a${nl}    2  for i in 1 2${nl}echo \$i${nl}end${nl}    3  cd ../y"
+  is 'R2 other folder' "$(go 'cd ../y; remdir')" "    1  echo in-y${nl}    2  echo (touch ~/pwned) \\n \"q\""
+  hasnt 'R3 log' "$(cat "$LOG")" secret
+  is 'R14 mode' "$(mode "$LOG")" -rw-------
+  is 'R7 options' "$(go 'cd ..; remdir -r 1')" "    2  ./y  echo (touch ~/pwned) \\n \"q\""
+  is 'R9 delete' "$(go 'remdir -d 2; remdir')" "    1  echo a${nl}    2  cd ../y"
+  is 'R12 status' "$(go 'remdir -z; echo $status')" "Unknown option: -z. Run remdir -h for options.${nl}2"
+  is 'R18 nothing ran' "$(find "$H" -name pwned)" ''
+  go "emit fish_preexec 'echo hidden-private'" --private >/dev/null
+  hasnt 'private mode' "$(cat "$LOG")" hidden-private
+  is 'R5 same history as bash' "$(look "$H/x")" "    1  echo a${nl}    2  cd ../y"
+  has 'R11 update' "$(script install.sh)" 'Updated for bash, fish.'
+  script uninstall.sh >/dev/null
+  is 'R20 removed' "$(ls "$CONF" "$H/.remdir.sh" 2>/dev/null)" ''
+  finish
+fi
 
 fresh
 run >/dev/null <<'X'
@@ -186,16 +236,18 @@ look "$H/x/\$(touch pwned)" -r >/dev/null
 is 'R18 nothing ran' "$(find "$H" -name pwned)" ''
 
 # R11: install in an empty home, then update
+also=
+! command -v fish >/dev/null || also=', fish'
 fresh
 rm "$H/.remdir.sh" "$H/.bashrc" "$H/.zshrc"
 [ "$kind" = bash ] && rc=$H/.bashrc || rc=$H/.zshrc
 printf 'alias zz=true' >"$rc"
-setup() { env -u ZDOTDIR HOME="$H" SHELL="/bin/$kind" "${src%/*}/install.sh"; }
-is 'R11 install' "$(setup)" "Added to $rc${nl}Installed. Open a new terminal, or run: . ~/.remdir.sh"
+setup() { env -u ZDOTDIR -u XDG_CONFIG_HOME HOME="$H" SHELL="/bin/$kind" "${src%/*}/install.sh"; }
+is 'R11 install' "$(setup)" "Added to $rc${nl}Installed for $kind$also. Open a new terminal to use it."
 is 'R11 config' "$(cat "$rc")" "alias zz=true${nl}. ~/.remdir.sh"
 is 'R11 works' "$(printf 'zz\nremdir\n' | run)" '    1  zz'
 echo old >"$H/.remdir.sh"
-is 'R11 update' "$(setup)" 'Updated. Open a new terminal, or run: . ~/.remdir.sh'
+is 'R11 update' "$(setup)" "Updated for $kind$also. Open a new terminal to use it."
 is 'R11 new file' "$(cmp "$src" "$H/.remdir.sh" 2>&1)" ''
 is 'R11 one load line' "$(grep -c remdir "$rc")" 1
 is 'R11 other shell left alone' "$(ls -d "$H/.bashrc" "$H/.zshrc" 2>/dev/null)" "$rc"
@@ -206,8 +258,8 @@ rm "$H/.remdir.sh" "$H/.bashrc" "$H/.zshrc"
 printf 'alias zz=true\n\n' >"$H/${rc##*/}"
 rc=$H/${rc##*/}
 echo 'echo WRONG' >"$H/x/remdir.sh"
-piped() { (cd "$H/x" && env -u ZDOTDIR -u REMDIR_FILE HOME="$H" SHELL="/bin/$kind" REMDIR_URL="$1" sh 2>&1 <"${src%/*}/$2"); }
-has 'R11 piped' "$(piped "file://${src%/*}" install.sh)" 'Installed.'
+piped() { (cd "$H/x" && env -u ZDOTDIR -u REMDIR_FILE -u XDG_CONFIG_HOME HOME="$H" SHELL="/bin/$kind" REMDIR_URL="$1" sh 2>&1 <"${src%/*}/$2"); }
+has 'R11 piped' "$(piped "file://${src%/*}" install.sh)" "Installed for $kind"
 is 'R11 piped file' "$(cmp "$src" "$H/.remdir.sh" 2>&1)" ''
 is 'R11 piped works' "$(printf 'zz\nremdir\n' | run)" '    1  zz'
 has 'R11 download fails' "$(piped file:///nowhere install.sh; echo "$?")" "Couldn't download"
@@ -238,5 +290,4 @@ mkdir "$LOG.lock"
 sleep 0.5
 is 'lock kept on interrupt' "$(ls -d "$LOG.lock" 2>&1)" "$LOG.lock"
 
-printf '%s: %d checks, %d failed\n' "$kind" "$count" "$fails"
-[ "$fails" -eq 0 ]
+finish

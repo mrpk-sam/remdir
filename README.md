@@ -1,6 +1,6 @@
 # remdir
 
-Shell history for the current folder. Works in bash 4.4+ and zsh 5+.
+Shell history for the current folder. Works in bash 4.4+, zsh 5+ and fish 3+.
 
 ```
 ~/projects/site$ remdir
@@ -17,7 +17,7 @@ curl -fsSL https://raw.githubusercontent.com/mrpk-sam/remdir/main/install.sh | s
 
 Open a new terminal. Recording starts here: older history has no folder information. Run the same line again to update.
 
-The installer needs no `sudo`. It saves `remdir.sh` as `~/.remdir.sh` and adds `. ~/.remdir.sh` to `~/.bashrc` or `~/.zshrc`. In bash, keep that line after anything else that sets `PROMPT_COMMAND`.
+The installer needs no `sudo`. It saves `remdir.sh` as `~/.remdir.sh` and adds `. ~/.remdir.sh` to `~/.bashrc` or `~/.zshrc`. If fish is installed, it also adds `~/.config/fish/conf.d/remdir.fish`, which needs bash on the machine but not as your shell. All shells share one history. In bash, keep that line after anything else that sets `PROMPT_COMMAND`.
 
 To read the code first:
 
@@ -46,13 +46,14 @@ remdir/install.sh
 ## Security
 
 - The log, `~/.remdir_history`, is plain text that only you (and root) can read. Commands are stored as typed, **including any password in them**.
-- Start a command with a space to keep it out of the log. The shell's own history has separate settings for this: `HISTCONTROL=ignorespace` in bash, `setopt HIST_IGNORE_SPACE` in zsh.
+- Start a command with a space to keep it out of the log. The shell's own history has separate settings for this: `HISTCONTROL=ignorespace` in bash, `setopt HIST_IGNORE_SPACE` in zsh. fish always leaves such commands out.
+- Nothing is recorded in fish's private mode.
 - `remdir -d N` removes an entry from this log only. Remove it from the shell's own history too, and change the password.
 - `remdir` never uses the network; only the installer does. Also, recorded text is never run.
 - Control codes in commands and folder names are shown as plain characters, so they can't alter the terminal.
 - A log that is a symlink, or that is owned by someone else or in a folder owned by someone else, is not used.
 
-To keep the log elsewhere, set an absolute path before the load line: `REMDIR_FILE=/path/to/log`.
+To keep the log elsewhere, set an absolute path before the load line: `REMDIR_FILE=/path/to/log`. In fish: `set -Ux REMDIR_FILE /path/to/log`.
 
 ## Remove
 
@@ -64,7 +65,7 @@ The recorded history stays in `~/.remdir_history` until you delete it.
 
 ## Test
 
-`./test.sh` needs both shells. `./test.sh bash` or `./test.sh zsh` tests one. It needs `script` and `curl`.
+`./test.sh` needs all three shells. `./test.sh bash`, `./test.sh zsh` or `./test.sh fish` tests one. It needs `script` and `curl`.
 
 ## License
 

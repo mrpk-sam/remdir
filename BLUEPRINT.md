@@ -19,7 +19,7 @@ flowchart LR
 | Part | Detail |
 |---|---|
 | Shell config | `~/.bashrc` or `~/.zshrc` |
-| Recording hook | bash: runs before each prompt. zsh: `zshaddhistory`, when a line is entered |
+| Recording hook | bash: runs before each prompt. zsh: `zshaddhistory`, when a line is entered. fish: `fish_preexec`, in `remdir.fish`, which passes the line to `remdir.sh` in bash |
 | Log file | `~/.remdir_history`; set `REMDIR_FILE` to move it |
 
 ## User flows
@@ -116,7 +116,7 @@ erDiagram
 | R12 | Help and unknown options (Setup and help) | Help, Errors | done | |
 | R13 | Existing history and prompt hooks unaffected (Quality) | Recording hook | done | |
 | R14 | Private log file (Quality) | Log file | done | |
-| R15 | bash 4.4+ and zsh 5+, standard tools (Quality) | `remdir.sh`, `test.sh` | done | |
+| R15 | bash 4.4+, zsh 5+, fish 3+, standard tools (Quality) | `remdir.sh`, `remdir.fish`, `test.sh` | done | |
 | R16 | Control codes shown as text (Quality) | List | done | |
 | R17 | Unsafe log locations refused (Quality) | Log file, Errors | done | |
 | R18 | Recorded text never run (Quality) | `remdir.sh` | done | |
@@ -130,6 +130,10 @@ erDiagram
 4. README with install steps, tested in an empty home folder (R11, R15)
 
 ## Decisions
+### 2026-12-26
+- 2026-12-26 — fish support through a small file that calls `remdir.sh` in bash — one recorder and one log for all shells; costs a few milliseconds per command
+- 2026-12-26 — The installer sets up fish whenever fish is installed — `$SHELL` can name bash while the user works in fish
+
 ### 2026-12-25
 - 2026-12-25 — Public repo, MIT license, install by one `curl` line — no clone needed
 - 2026-12-25 — GitHub Actions runs the tests on Ubuntu 22.04 and 24.04 — directly on the runner, no Docker
