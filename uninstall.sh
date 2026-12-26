@@ -13,7 +13,7 @@ main() {
       echo "Removed from $rc"
     fi
   done
-  rm -f "$HOME/.remdir.sh"
+  rm -f "$HOME/.remdir.sh" "${XDG_CONFIG_HOME:-$HOME/.config}/fish/conf.d/remdir.fish"
   log=${REMDIR_FILE:-$HOME/.remdir_history}
   [ ! -e "$log" ] || echo "Recorded history kept in $log. To delete it: rm $log"
   echo 'Removed. Open terminals keep remdir until they close.'

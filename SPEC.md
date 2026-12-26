@@ -2,7 +2,7 @@
 <!-- source: user prompt and follow-up answers · written: 2026-12-25 -->
 
 ## Summary
-The shell's `history` command lists every command, wherever it was run. `remdir` lists only the commands run in the current folder. It is one shell file that works in bash and zsh with nothing else to install.
+The shell's `history` command lists every command, wherever it was run. `remdir` lists only the commands run in the current folder. It is one shell file that works in bash, zsh and fish with nothing else to install.
 
 ## Users and roles
 - **Shell user** — sees what they ran in a folder, without searching the full history
@@ -51,7 +51,7 @@ The shell's `history` command lists every command, wherever it was run. `remdir`
 ## Quality
 - **R13** — The system must leave the shell's `history` command, its history file and any existing prompt hooks working. Done when: `history` output is the same with and without `remdir` loaded, and a prompt hook set earlier still runs.
 - **R14** — Only the user can read the log file. Done when: its mode is 600.
-- **R15** — The system must work on a base Linux install with bash 4.4+ or zsh 5+. Done when: the tests pass in both shells using only standard tools.
+- **R15** — The system must work on a base Linux install with bash 4.4+, zsh 5+ or fish 3+ (fish also needs bash on the machine). Done when: the tests pass in all shells using only standard tools.
 - **R16** — The system must show control codes in commands and folder names as plain characters. Done when: listing a command and a folder that contain an escape character prints none.
 - **R17** — The system must not use a log that is a symlink, has a relative path, or is a file or in a folder owned by someone else. Done when: nothing is written in each case, and `remdir` names the cause.
 - **R18** — The system must never run recorded text. Done when: listing and deleting entries that contain `$(…)`, backquotes and `;` creates no file.
@@ -71,9 +71,10 @@ The shell's `history` command lists every command, wherever it was run. `remdir`
 - Commands run inside scripts
 - Showing the time of each command
 - Re-running an entry by its number (`!N` still refers to the shell's own history)
-- Shells other than bash and zsh
+- Shells other than bash, zsh and fish
 
 ## Assumptions
+- fish added 2026-12-26, when the user turned out to work in fish. Its private mode records nothing
 - R16–R18 added 2026-12-25, when the user asked to keep security in mind
 - Passwords in commands are not detected. The user starts the command with a space, or deletes the entry
 - `-d` and `-c` are included because `history` has them — drop them if not wanted
