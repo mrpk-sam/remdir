@@ -49,7 +49,8 @@ remdir/install.sh
 - Start a command with a space to keep it out of the log. The shell's own history has separate settings for this: `HISTCONTROL=ignorespace` in bash, `setopt HIST_IGNORE_SPACE` in zsh. fish always leaves such commands out.
 - Nothing is recorded in fish's private mode.
 - `remdir -d N` removes an entry from this log only. Remove it from the shell's own history too, and change the password.
-- `remdir` never uses the network; only the installer does. Also, recorded text is never run.
+- Only the installer uses the network. `remdir` itself never does.
+- Recorded text is never run.
 - Control codes in commands and folder names are shown as plain characters, so they can't alter the terminal.
 - A log that is a symlink, or that is owned by someone else or in a folder owned by someone else, is not used.
 

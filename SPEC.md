@@ -2,14 +2,14 @@
 <!-- source: user prompt and follow-up answers · written: 2026-12-25 -->
 
 ## Summary
-The shell's `history` command lists every command, wherever it was run. `remdir` lists only the commands run in the current folder. It is one shell file that works in bash, zsh and fish with nothing else to install.
+The shell's `history` command lists every command, wherever it was run. `remdir` lists only the commands run in the current folder. It works in bash, zsh and fish with nothing else to install.
 
 ## Users and roles
 - **Shell user** — sees what they ran in a folder, without searching the full history
 
 ## Goals
 - `remdir` in a folder shows that folder's commands and no others
-- Moving to a new machine takes one file and one line of shell config
+- Moving to a new machine takes one install command
 
 ## Requirements
 ### Recording

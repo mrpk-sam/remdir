@@ -2,10 +2,10 @@
 <!-- spec: SPEC.md · updated: 2026-12-25 -->
 
 ## Product
-The shell's `history` mixes commands from every folder. `remdir` gives a shell user the commands run in the folder they are in. It succeeds when one copied file and one config line make it work on any Linux machine with bash or zsh.
+The shell's `history` mixes commands from every folder. `remdir` gives a shell user the commands run in the folder they are in. It succeeds when one install command makes it work on any Linux machine with bash, zsh or fish.
 
 ## Architecture
-Everything is in one file, `remdir.sh`, loaded by the shell at start. No background process and no network. A second file, `test.sh`, holds the tests and is not installed.
+bash and zsh load `remdir.sh` at start. fish loads `remdir.fish`, which calls `remdir.sh` through bash. Nothing runs in the background or uses the network. `test.sh` holds the tests and is not installed.
 
 ### Parts
 ```mermaid
